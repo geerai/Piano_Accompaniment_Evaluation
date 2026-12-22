@@ -67,6 +67,18 @@ let selectedMode = "generated";
 const player = document.querySelector("#midi-player");
 const visualizer = document.querySelector("#midi-visualizer");
 
+function renderMath() {
+  if (!window.katex) return;
+
+  document.querySelectorAll("[data-math]").forEach((element) => {
+    window.katex.render(element.dataset.math, element, {
+      displayMode: element.classList.contains("formula-node") || element.classList.contains("map-formula"),
+      throwOnError: false,
+      strict: "warn"
+    });
+  });
+}
+
 function midiPath(sample, mode) {
   return `assets/demos/${sample.folder}/${mode}.mid`;
 }
@@ -123,33 +135,5 @@ document.querySelectorAll(".mode-tab").forEach((button) => {
   });
 });
 
-function heatColor(value) {
-  const low = [232, 241, 237];
-  const high = [23, 107, 98];
-  const channels = low.map((channel, index) => Math.round(channel + (high[index] - channel) * value));
-  return `rgb(${channels.join(",")})`;
-}
-
-function matrixValue(row, column) {
-  if (row === column) return 1;
-  const distance = Math.abs(row - column);
-  const nearby = Math.max(0, 1 - distance / 4);
-  const phraseEcho = row % 4 === column % 4 ? 0.42 : 0;
-  const section = Math.floor(row / 4) === Math.floor(column / 4) ? 0.18 : 0;
-  return Math.min(0.94, 0.12 + nearby * 0.3 + phraseEcho + section);
-}
-
-const matrixCanvas = document.querySelector("#method-matrix");
-if (matrixCanvas) {
-  const context = matrixCanvas.getContext("2d");
-  const size = 12;
-  const cell = matrixCanvas.width / size;
-  for (let row = 0; row < size; row += 1) {
-    for (let column = 0; column < size; column += 1) {
-      context.fillStyle = heatColor(matrixValue(row, column));
-      context.fillRect(column * cell, row * cell, cell, cell);
-    }
-  }
-}
-
+renderMath();
 renderSample();

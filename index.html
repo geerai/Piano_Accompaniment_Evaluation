@@ -6,7 +6,8 @@
   <meta name="description" content="Evaluation methods for determining whether a generated piano accompaniment follows the given melody and chords.">
   <meta name="theme-color" content="#176b62">
   <title>Piano Accompaniment Evaluation Framework</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-4">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+  <link rel="stylesheet" href="styles.css?v=20261222-13">
   <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0"></script>
 </head>
 <body>
@@ -14,11 +15,10 @@
 
   <header class="site-header">
     <nav class="nav" aria-label="Primary navigation">
-      <a class="brand" href="#top">GEER AI <span>/</span> SYMBOLIC MUSIC PROJECT</a>
       <div class="nav-links">
         <a href="#metrics">Metrics</a>
         <a href="#examples">Examples</a>
-        <a href="https://geerai.github.io/Demo-Page/">Generation demos</a>
+        <a href="#future">Future work</a>
       </div>
     </nav>
   </header>
@@ -74,7 +74,7 @@
               <span><i>3</i>Remove duplicates</span>
               <span><i>4</i>Match shared IDs</span>
             </div>
-            <code>B<sub>paired</sub> = B<sub>gen</sub> ∩ B<sub>ref</sub> ∩ B<sub>condition</sub></code>
+            <div class="map-formula" data-math="B_{\text{paired}} = B_{\text{gen}} \cap B_{\text{ref}} \cap B_{\text{cond}}">B_paired = B_gen ∩ B_ref ∩ B_cond</div>
             <p>Only complete, unique bars with the same ID enter paired musical comparison.</p>
           </article>
         </section>
@@ -103,169 +103,103 @@
 
     <section class="section metrics" id="metrics">
       <h2 class="section-title">What each metric measures</h2>
-
-      <article class="metric-family" id="validity-metrics">
-        <header>
-          <span class="family-label">VALIDITY + COVERAGE</span>
-          <p class="family-question">Can the output be parsed and compared?</p>
-          <p>This layer describes the reliability and amount of generated material before asking whether it is musically similar to the reference.</p>
-        </header>
-        <div class="metric-methods">
-          <section>
-            <h4>Strict grammar validity</h4>
-            <p class="metric-question">Does the token sequence obey the event language from beginning to end?</p>
-            <code class="formula">POSITION → PITCH → DURATION</code>
-            <ul><li>Checks legal note triples, role markers, bar IDs, closing tokens, and contiguous bar order.</li><li>A rendered MIDI can still fail if any token appears in an illegal position.</li></ul>
-            <div class="interpret"><b>Output</b><span>valid / invalid + error list</span></div>
-          </section>
-          <section>
-            <h4>Detected-bar completion</h4>
-            <p class="metric-question">How much of the requested continuation did the generator emit?</p>
-            <code class="formula">complete unique generated bars / expected bars</code>
-            <ul><li>Counts complete, unique generated bar IDs.</li><li>Separates early stopping or context exhaustion from musical quality.</li></ul>
-            <div class="interpret"><b>Direction</b><span>higher is more complete</span></div>
-          </section>
-          <section>
-            <h4>Paired-bar coverage</h4>
-            <p class="metric-question">How much music is available for reference-based comparison?</p>
-            <code class="formula">|B<sub>paired</sub>| / |B<sub>expected</sub>|</code>
-            <ul><li>Requires the same complete bar ID in generation, reference, and condition.</li><li>Defines the denominator for harmony, rhythm, and structure metrics.</li></ul>
-            <div class="interpret"><b>Direction</b><span>higher means stronger evidence</span></div>
-          </section>
-        </div>
-      </article>
-
-      <article class="metric-family" id="harmony-metrics">
-        <header>
-          <span class="family-label">HARMONY</span>
-          <p class="family-question">Do generated notes belong to the supplied chords?</p>
-          <p>Chord-tone ratio evaluates harmonic fit at note onsets. Pitch class is used, so chord tones count in any octave.</p>
-        </header>
-        <div class="metric-methods">
-          <section>
-            <h4>Overall chord-tone ratio</h4>
-            <p class="metric-question">What share of all evaluable piano onsets are chord tones?</p>
-            <code class="formula">CTR = Σ 1[pc(note) ∈ chord(onset)] / N<sub>evaluable onsets</sub></code>
-            <ol><li>Find the active chord at every piano onset.</li><li>Convert the piano pitch and chord tones to pitch classes.</li><li>Count membership hits and divide by evaluable onsets.</li></ol>
-            <div class="interpret"><b>Reads</b><span>overall harmonic alignment</span></div>
-          </section>
-          <section>
-            <h4>First-beat CTR</h4>
-            <p class="metric-question">Does the piano establish the chord at the beginning of a bar?</p>
-            <code class="formula">CTR<sub>beat 1</sub> = CTR restricted to POSITION_000</code>
-            <ul><li>Uses only notes beginning on the first beat.</li><li>Targets the structurally strong location where accompaniment often states harmony.</li></ul>
-            <div class="interpret"><b>Reads</b><span>downbeat harmonic grounding</span></div>
-          </section>
-          <section>
-            <h4>CTR delta</h4>
-            <p class="metric-question">How different is the generation from the reference baseline?</p>
-            <code class="formula">ΔCTR = CTR<sub>generated</sub> − CTR<sub>reference</sub></code>
-            <ul><li>Computed for overall and first-beat CTR.</li><li>Near zero means similar chord-tone usage, not identical notes.</li></ul>
-            <div class="interpret"><b>Direction</b><span>closer to 0 means closer to reference</span></div>
-          </section>
-        </div>
-        <aside class="method-caveat"><strong>Interpretation limit</strong><p>Non-chord tones can be musically valid passing tones, suspensions, or extensions. CTR is a harmonic diagnostic, not a complete quality score.</p></aside>
-      </article>
-
-      <article class="metric-family" id="rhythm-metrics">
-        <header>
-          <span class="family-label">RHYTHM + TEXTURE</span>
-          <p class="family-question">How often, how densely, and how long does the piano play?</p>
-          <p>These metrics separate note density, onset timing, exact rhythmic overlap, and duration profile.</p>
-        </header>
-        <div class="metric-methods four">
-          <section>
-            <h4>Notes per bar</h4>
-            <p class="metric-question">How dense is the piano texture?</p>
-            <code class="formula">mean<sub>b∈paired</sub>(note count in bar b)</code>
-            <ul><li>Counts piano note events per paired bar.</li><li>Higher values indicate a denser texture.</li></ul>
-            <div class="interpret"><b>Direction</b><span>compare with reference</span></div>
-          </section>
-          <section>
-            <h4>Mean inter-onset interval</h4>
-            <p class="metric-question">How far apart are distinct note starts?</p>
-            <code class="formula">IOI = mean(p<sub>k+1</sub> − p<sub>k</sub>)</code>
-            <ul><li>Sorts unique onset positions inside each bar.</li><li>Chord notes starting together count as one onset.</li><li>Lower IOI means faster or denser onset activity.</li></ul>
-            <div class="interpret"><b>Unit</b><span>48 grid units = one quarter note</span></div>
-          </section>
-          <section>
-            <h4>Bar-onset Jaccard</h4>
-            <p class="metric-question">How much exact onset placement is shared?</p>
-            <code class="formula">J(O<sub>r</sub>,O<sub>g</sub>) = |O<sub>r</sub> ∩ O<sub>g</sub>| / |O<sub>r</sub> ∪ O<sub>g</sub>|</code>
-            <ul><li>Computed per paired bar, then averaged.</li><li>0 means no shared onset positions; 1 means the same onset positions.</li></ul>
-            <div class="interpret"><b>Reads</b><span>exact rhythmic placement</span></div>
-          </section>
-          <section>
-            <h4>Duration distribution</h4>
-            <p class="metric-question">Does the piano favor short attacks or sustained notes?</p>
-            <code class="formula">bins: ≤12 · 13–24 · 25–48 · 49–96 · &gt;96</code>
-            <ul><li>Counts note durations across paired bars.</li><li>Compares the shape of generated and reference duration histograms.</li></ul>
-            <div class="interpret"><b>Reads</b><span>articulation + sustain profile</span></div>
-          </section>
-        </div>
-      </article>
-
-      <article class="metric-family" id="structure-metrics">
-        <header>
-          <span class="family-label">STRUCTURE</span>
-          <p class="family-question">Where do patterns repeat across the accompaniment?</p>
-          <p>A self-similarity matrix compares every paired bar with every other paired bar. It measures internal organization rather than exact note matching.</p>
-        </header>
-
-        <div class="ssm-method">
-          <div class="feature-builder">
-            <h4>Build one feature vector per bar</h4>
-            <div class="feature-parts">
-              <span>12-bin<br><b>pitch-class histogram</b></span>
-              <i>+</i>
-              <span>16-bin<br><b>onset histogram</b></span>
-              <i>+</i>
-              <span>1 value<br><b>note density</b></span>
-            </div>
-            <code class="formula">x<sub>b</sub> = [ normalize(PC<sub>12</sub>), normalize(Onset<sub>16</sub>), density ]</code>
+      <p class="metrics-intro">The generated piano accompaniment is evaluated across four dimensions using different metric matrices to measure whether the generation is complete and aligned with the conditioning signals.</p>
+      <div class="metric-mindmap" aria-label="Evaluation metrics mind map">
+        <section class="mindmap-family" id="validity-metrics">
+          <h3 class="family-node">VALIDITY</h3>
+          <div class="family-branches">
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">Strict grammar validity</h4>
+              <div class="mindmap-node formula-node" data-math="\text{POSITION}\rightarrow\text{PITCH}\rightarrow\text{DURATION}">POSITION → PITCH → DURATION</div>
+              <p class="mindmap-node meaning-node">Output: valid or invalid.</p>
+            </article>
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">Detected-bar completion</h4>
+              <div class="mindmap-node formula-node" data-math="\frac{\left|B_{\text{complete}}\right|}{\left|B_{\text{expected}}\right|}">|B_complete| / |B_expected|</div>
+              <p class="mindmap-node meaning-node">Counts complete, unique generated bar IDs</p>
+            </article>
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">Paired-bar coverage</h4>
+              <div class="mindmap-node formula-node" data-math="\frac{\left|B_{\text{paired}}\right|}{\left|B_{\text{expected}}\right|}">|B_paired| / |B_expected|</div>
+              <p class="mindmap-node meaning-node">Defines the shared valid bars used by downstream metrics.</p>
+            </article>
           </div>
-          <div class="ssm-arrow" aria-hidden="true"></div>
-          <div class="matrix-panel">
-            <h4>Compare every pair of bars</h4>
-            <canvas id="method-matrix" width="240" height="240" aria-label="Illustrative bar self-similarity matrix"></canvas>
-            <code class="formula">SSM<sub>i,j</sub> = cosine(x<sub>i</sub>, x<sub>j</sub>)</code>
+        </section>
+
+        <section class="mindmap-family" id="harmony-metrics">
+          <h3 class="family-node">HARMONY</h3>
+          <div class="family-branches">
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">Overall chord-tone ratio (CTR)</h4>
+              <div class="mindmap-node formula-node" data-math="\text{CTR}=\frac{\sum\mathbb{1}\!\left[\operatorname{pc}\!\left(\text{note}\right)\in\operatorname{chord}\!\left(\text{onset}\right)\right]}{N_{\text{evaluable onsets}}}">CTR = Σ 1[pc(note) ∈ chord(onset)] / Nevaluable onsets</div>
+              <p class="mindmap-node meaning-node">What share of all evaluable piano onsets are chord tones?</p>
+            </article>
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">First-beat CTR</h4>
+              <div class="mindmap-node formula-node" data-math="\text{CTR}_{\text{beat 1}}=\text{CTR at POSITION\_000}">CTR_beat 1 = CTR at POSITION_000</div>
+              <p class="mindmap-node meaning-node">Uses only notes beginning on the first beat.</p>
+            </article>
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">CTR delta</h4>
+              <div class="mindmap-node formula-node" data-math="\Delta\text{CTR}=\text{CTR}_{\text{generated}}-\text{CTR}_{\text{reference}}">ΔCTR = CTRgenerated − CTRreference</div>
+              <p class="mindmap-node meaning-node">How different is the generation from the reference baseline?</p>
+            </article>
           </div>
-        </div>
+        </section>
 
-        <div class="metric-methods structure-methods">
-          <section>
-            <h4>Repetition rate</h4>
-            <p class="metric-question">What share of different bar pairs are strongly similar?</p>
-            <code class="formula">#{i ≠ j : SSM<sub>i,j</sub> ≥ 0.8} / #off-diagonal pairs</code>
-            <ul><li>The diagonal is excluded because every bar is identical to itself.</li><li>Higher values mean more recurring feature patterns.</li></ul>
-            <div class="interpret"><b>Reads</b><span>internal repetition</span></div>
-          </section>
-          <section>
-            <h4>SSM correlation</h4>
-            <p class="metric-question">Do reference and generation repeat in the same places?</p>
-            <code class="formula">Pearson(vec(SSM<sub>ref</sub>), vec(SSM<sub>gen</sub>))</code>
-            <ul><li>Uses corresponding off-diagonal matrix entries.</li><li>1: similar pattern; 0: no linear relationship; −1: opposite pattern.</li></ul>
-            <div class="interpret"><b>Reads</b><span>structural pattern agreement</span></div>
-          </section>
-        </div>
-      </article>
+        <section class="mindmap-family" id="rhythm-metrics">
+          <h3 class="family-node">RHYTHM</h3>
+          <div class="family-branches">
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">Notes per bar</h4>
+              <div class="mindmap-node formula-node" data-math="\operatorname{mean}_{b\in\text{paired}}\!\left(\text{note count in bar }b\right)">meanb∈paired(note count in bar b)</div>
+              <p class="mindmap-node meaning-node">Captures piano texture density relative to the reference.</p>
+            </article>
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">Mean inter-onset interval (IOI)</h4>
+              <div class="mindmap-node formula-node" data-math="\text{IOI}=\operatorname{mean}\!\left(p_{k+1}-p_k\right)">IOI = mean(p_k+1 - p_k)</div>
+              <p class="mindmap-node meaning-node">Measures rhythmic pace between unique onsets.</p>
+            </article>
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">Bar-onset Jaccard</h4>
+              <div class="mindmap-node formula-node" data-math="J\!\left(O_r,O_g\right)=\frac{\left|O_r\cap O_g\right|}{\left|O_r\cup O_g\right|}">J(Or,Og) = |Or ∩ Og| / |Or ∪ Og|</div>
+              <p class="mindmap-node meaning-node">How much exact onset placement is shared?</p>
+            </article>
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">Duration distribution</h4>
+              <div class="mindmap-node formula-node" data-math="\text{Bins: }\leq12,\;13\text{--}24,\;25\text{--}48,\;49\text{--}96,\;>96">Bins: ≤12, 13–24, 25–48, 49–96, &gt;96</div>
+              <p class="mindmap-node meaning-node">Counts note durations across paired bars.</p>
+            </article>
+          </div>
+        </section>
 
-      <div class="metric-summary" role="table" aria-label="Metric interpretation summary">
-        <div class="summary-row summary-head" role="row"><span role="columnheader">Family</span><span role="columnheader">Primary object</span><span role="columnheader">What it explains</span><span role="columnheader">Interpretation target</span></div>
-        <div class="summary-row" role="row"><strong role="cell">Validity</strong><span role="cell">tokens + bar IDs</span><span role="cell">reliability and coverage</span><span role="cell">valid, complete, high coverage</span></div>
-        <div class="summary-row" role="row"><strong role="cell">Harmony</strong><span role="cell">pitch classes + chords</span><span role="cell">condition agreement</span><span role="cell">high CTR, delta near 0</span></div>
-        <div class="summary-row" role="row"><strong role="cell">Rhythm</strong><span role="cell">onsets + durations</span><span role="cell">density, timing, sustain</span><span role="cell">compare profile with reference</span></div>
-        <div class="summary-row" role="row"><strong role="cell">Structure</strong><span role="cell">bar feature matrices</span><span role="cell">repetition and form</span><span role="cell">similar rate and SSM pattern</span></div>
+        <section class="mindmap-family" id="structure-metrics">
+          <h3 class="family-node">STRUCTURE</h3>
+          <div class="family-branches">
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">Self-similarity matrix</h4>
+              <div class="mindmap-node formula-node" data-math="\operatorname{SSM}_{i,j}=\cos\!\left(\mathbf{x}_i,\mathbf{x}_j\right)">SSM_i,j = cos(x_i, x_j)</div>
+              <p class="mindmap-node meaning-node">Compare every paired bar with every other paired bar. It measures internal organization.</p>
+            </article>
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">Repetition rate</h4>
+              <div class="mindmap-node formula-node" data-math="\frac{\#\left\{i\ne j:\operatorname{SSM}_{i,j}\geq0.8\right\}}{\#\text{off-diagonal pairs}}">#{i ≠ j : SSM_i,j ≥ 0.8} / #off-diagonal pairs</div>
+              <p class="mindmap-node meaning-node">Measures how frequently patterns recur across bars.</p>
+            </article>
+            <article class="metric-path">
+              <h4 class="mindmap-node metric-node">SSM correlation</h4>
+              <div class="mindmap-node formula-node" data-math="\operatorname{Pearson}\!\left(\operatorname{vec}\!\left(\operatorname{SSM}_{\text{ref}}\right),\operatorname{vec}\!\left(\operatorname{SSM}_{\text{gen}}\right)\right)">Pearson(vec(SSMref), vec(SSMgen))</div>
+              <p class="mindmap-node meaning-node">Checks whether patterns recur in the same locations.</p>
+            </article>
+          </div>
+        </section>
       </div>
     </section>
 
     <section class="section examples" id="examples">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">EXAMPLE APPLICATIONS</p>
-          <h2>Three samples, three different diagnoses</h2>
-        </div>
-        <p class="section-copy">These examples demonstrate how the framework separates failure modes. They are not the center of the evaluation system.</p>
+      <div class="examples-heading">
+        <h2 class="section-title">Examples</h2>
+        <a class="more-demos-link" href="https://geerai.github.io/Demo-Page/">Listen to more demos ↗</a>
       </div>
 
       <div class="sample-tabs" role="tablist" aria-label="Evaluation examples">
@@ -292,40 +226,36 @@
               <midi-player id="midi-player" sound-font visualizer="#midi-visualizer"></midi-player>
               <div class="visualizer-shell"><midi-visualizer id="midi-visualizer" type="piano-roll"></midi-visualizer></div>
             </div>
+            <div class="diagnosis"><span>Framework diagnosis</span><p id="sample-diagnosis">Rhythm is relatively close; harmony and structural placement diverge.</p></div>
           </div>
 
           <div class="sample-analysis">
             <p class="analysis-summary" id="sample-summary">Note density and onset spacing are close to the reference, but chord-tone use drops sharply. The framework isolates harmonic mismatch even when the rhythmic surface looks plausible.</p>
             <div class="sample-metrics" id="sample-metrics" role="table" aria-label="Selected sample metrics"></div>
-            <div class="diagnosis"><span>Framework diagnosis</span><p id="sample-diagnosis">Rhythm is relatively close; harmony and structural placement diverge.</p></div>
           </div>
         </div>
       </article>
-      <p class="example-note">Sample metrics come from the initial ten-window diagnostic run. They illustrate the framework at sample level; dataset-level evaluation should use a larger test set and always report coverage.</p>
     </section>
 
     <section class="section future" id="future">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">FUTURE EXTENSIONS</p>
-          <h2>What the framework still needs</h2>
+          <h2 class="section-title">What the evaluation still needs</h2>
         </div>
-        <p class="section-copy">Symbolic diagnostics explain specific behaviors, but they do not fully measure musical preference or perceptual quality.</p>
       </div>
-      <div class="future-grid">
-        <article><h3>Human evaluation</h3><p>Run blinded A/B listening with the same melody and chords. Ask separately about harmonic fit, rhythmic feel, naturalness, usefulness as accompaniment, and overall preference.</p><span>highest priority</span></article>
-        <article><h3>Distribution-level distance</h3><p>Add Fréchet Music Distance or learned music-embedding distances once enough generated samples are available. Compare generation and test-set distributions rather than individual pairs.</p><span>needs more samples</span></article>
-        <article><h3>Perceptual harmony</h3><p>Extend binary chord-tone membership with chord extensions, non-chord-tone function, key context, and audio-based dissonance or tension measures.</p><span>reduces CTR limitations</span></article>
-        <article><h3>Musical form</h3><p>Add phrase-boundary, cadence, section-plan, and motif-development measures so structure evaluation goes beyond bar-level self-similarity.</p><span>longer-range analysis</span></article>
+      <div class="future-list">
+        <article><h3>Human evaluation</h3><p>The scores of the matrix cannot represent everything to music. We still need humans to listen to the music and evaluate whether it is smooth and harmonic.</p></article>
+        <article><h3>Distribution-level distance</h3><p>This matrix compares generation and test-set distributions rather than individual pairs . Fréchet Music Distance will be added once enough generated samples are available.</p></article>
+        <article><h3>Musical form</h3><p>We need more method to evaluate whether the generated piano follow the structure of the song, whether it learns what is the verse, chorus, or bridge.</p></article>
       </div>
     </section>
   </main>
 
   <footer>
-    <p>GEER AI / SYMBOLIC MUSIC PROJECT</p>
     <div><a href="https://github.com/geerai/Piano_Accompaniment_Evaluation">Evaluation repository</a><a href="https://geerai.github.io/Demo-Page/">Generation demo</a></div>
   </footer>
 
-  <script src="app.js?v=20261222-1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwLZQlr1QF9qW/E94LHbJKn/eQ7kqpdU" crossorigin="anonymous"></script>
+  <script src="app.js?v=20261222-3"></script>
 </body>
 </html>
