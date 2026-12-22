@@ -6,7 +6,7 @@
   <meta name="description" content="A reusable evaluation framework for melody-, key-, and chord-conditioned symbolic piano accompaniment generation.">
   <meta name="theme-color" content="#176b62">
   <title>Piano Accompaniment Evaluation Framework</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-1">
+  <link rel="stylesheet" href="styles.css?v=20261222-2">
   <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0"></script>
 </head>
 <body>
@@ -83,20 +83,71 @@
         <p class="section-copy">The reference is not treated as the only acceptable accompaniment. It supplies a matched baseline for scale, density, timing, and structure.</p>
       </div>
 
-      <div class="alignment-diagram" aria-label="Evaluation inputs and alignment flow">
-        <div class="source-stack">
-          <article><span>Condition</span><strong>key · chords · melody</strong><p>Defines what the accompaniment should support.</p></article>
-          <article><span>Reference</span><strong>piano events</strong><p>Provides a human-composed comparison on the same timeline.</p></article>
-          <article><span>Generation</span><strong>tokens · MIDI</strong><p>Supplies the output to validate and measure.</p></article>
-        </div>
-        <div class="diagram-connector" aria-hidden="true"></div>
-        <article class="parser-box"><span>Parser + bar matcher</span><strong>complete, unique, shared bar IDs</strong><code>B<sub>paired</sub> = B<sub>gen</sub> ∩ B<sub>ref</sub> ∩ B<sub>condition</sub></code></article>
-        <div class="diagram-connector" aria-hidden="true"></div>
-        <div class="output-stack">
-          <article><strong>Validity layer</strong><p>Uses every generated token.</p></article>
-          <article><strong>Music layer</strong><p>Uses paired, parseable bars.</p></article>
-          <article><strong>Distribution layer</strong><p>Uses many complete samples.</p></article>
-        </div>
+      <div class="evaluation-map" aria-label="Mind map showing evaluation inputs, alignment, and evaluation targets">
+        <svg class="map-lines" viewBox="0 0 1200 610" preserveAspectRatio="none" aria-hidden="true">
+          <path class="line-input" d="M348 103 C405 103 390 305 455 305"/>
+          <path class="line-input" d="M348 305 C405 305 405 305 455 305"/>
+          <path class="line-input" d="M348 507 C405 507 390 305 455 305"/>
+          <circle class="dot-input" cx="455" cy="305" r="6"/>
+          <path class="line-validity" d="M747 305 C805 305 790 103 852 103"/>
+          <path class="line-music" d="M747 305 C805 305 805 305 852 305"/>
+          <path class="line-distribution" d="M747 305 C805 305 790 507 852 507"/>
+          <circle class="dot-validity" cx="852" cy="103" r="6"/>
+          <circle class="dot-music" cx="852" cy="305" r="6"/>
+          <circle class="dot-distribution" cx="852" cy="507" r="6"/>
+        </svg>
+
+        <section class="map-column map-input-column">
+          <header><span>01</span><div><strong>Evaluation inputs</strong><small>three synchronized views of one excerpt</small></div></header>
+          <article class="map-node input-node condition-node">
+            <div class="node-heading"><span class="node-icon">♯</span><div><b>Condition</b><small>what the accompaniment should support</small></div></div>
+            <div class="input-tokens"><span>Key</span><span>Chords</span><span>Melody</span></div>
+          </article>
+          <article class="map-node input-node reference-node">
+            <div class="node-heading"><span class="node-icon piano-icon">▥</span><div><b>Reference</b><small>a human-composed baseline</small></div></div>
+            <div class="piano-strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <p>Timed piano note events on the same musical grid.</p>
+          </article>
+          <article class="map-node input-node generation-node">
+            <div class="node-heading"><span class="node-icon">♪</span><div><b>Generation</b><small>the output being evaluated</small></div></div>
+            <div class="generation-stream"><span>BAR_01</span><span>POS_000</span><span>PITCH</span><span>MIDI</span></div>
+          </article>
+        </section>
+
+        <section class="map-column map-process-column">
+          <header><span>02</span><div><strong>Comparable representation</strong><small>turn heterogeneous inputs into aligned bars</small></div></header>
+          <article class="map-node parser-box">
+            <span class="process-label">Parser + bar matcher</span>
+            <h3>Build the paired bar set</h3>
+            <div class="process-steps">
+              <span><i>1</i>Parse events</span>
+              <span><i>2</i>Validate bars</span>
+              <span><i>3</i>Remove duplicates</span>
+              <span><i>4</i>Match shared IDs</span>
+            </div>
+            <code>B<sub>paired</sub> = B<sub>gen</sub> ∩ B<sub>ref</sub> ∩ B<sub>condition</sub></code>
+            <p>Only complete, unique bars with the same ID enter paired musical comparison.</p>
+          </article>
+        </section>
+
+        <section class="map-column map-target-column">
+          <header><span>03</span><div><strong>Evaluation targets</strong><small>different evidence answers different questions</small></div></header>
+          <article class="map-node target-node validity-target">
+            <div class="node-heading"><span class="node-icon">✓</span><div><b>Validity + coverage</b><small>Can the generated output be trusted?</small></div></div>
+            <div class="target-tags"><span>grammar</span><span>completion</span><span>paired coverage</span></div>
+            <p>Uses all generated tokens and bar IDs.</p>
+          </article>
+          <article class="map-node target-node music-target">
+            <div class="node-heading"><span class="node-icon">♫</span><div><b>Musical behavior</b><small>What does the accompaniment do?</small></div></div>
+            <div class="target-grid"><span><i>H</i>Harmony</span><span><i>R</i>Rhythm</span><span><i>T</i>Texture</span><span><i>S</i>Structure</span></div>
+            <p>Uses paired, parseable bars.</p>
+          </article>
+          <article class="map-node target-node distribution-target">
+            <div class="node-heading"><span class="node-icon">∿</span><div><b>Distribution + perception</b><small>Does the system generalize and sound convincing?</small></div></div>
+            <div class="target-tags"><span>FMD / embeddings</span><span>human listening</span></div>
+            <p>Uses many complete samples; planned extension.</p>
+          </article>
+        </section>
       </div>
 
       <div class="alignment-rules">
