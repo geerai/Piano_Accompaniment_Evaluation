@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A reusable evaluation framework for melody-, key-, and chord-conditioned symbolic piano accompaniment generation.">
+  <meta name="description" content="Evaluation methods for determining whether a generated piano accompaniment follows the given melody and chords.">
   <meta name="theme-color" content="#176b62">
   <title>Piano Accompaniment Evaluation Framework</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-2">
+  <link rel="stylesheet" href="styles.css?v=20261222-3">
   <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0"></script>
 </head>
 <body>
@@ -26,14 +26,8 @@
 
   <main id="main">
     <section class="section intro" id="top">
-      <p class="eyebrow">PIANO ACCOMPANIMENT EVALUATION</p>
-      <h1>A reusable evaluation framework</h1>
-      <p class="intro-copy">The framework evaluates a generated piano accompaniment against its conditioning signals and a reference performance. It first checks whether the output can be trusted, then aligns comparable bars, and finally measures harmony, rhythm, texture, and long-range structure.</p>
-      <div class="scope-row" aria-label="Framework scope">
-        <span><b>Inputs</b> condition · reference · generation</span>
-        <span><b>Unit</b> aligned musical bars</span>
-        <span><b>Output</b> a multi-metric profile</span>
-      </div>
+      <h1>PIANO ACCOMPANIMENT EVALUATION</h1>
+      <p class="intro-copy"><strong>How can we know whether the piano accompaniment follows the given melody and chords?</strong> The framework evaluates a generated piano accompaniment against its conditioning signals and a reference performance.</p>
     </section>
 
     <section class="section" id="workflow">
