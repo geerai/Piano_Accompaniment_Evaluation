@@ -6,7 +6,7 @@
   <meta name="description" content="Evaluation methods for determining whether a generated piano accompaniment follows the given melody and chords.">
   <meta name="theme-color" content="#176b62">
   <title>Piano Accompaniment Evaluation Framework</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-3">
+  <link rel="stylesheet" href="styles.css?v=20261222-4">
   <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0"></script>
 </head>
 <body>
@@ -16,7 +16,6 @@
     <nav class="nav" aria-label="Primary navigation">
       <a class="brand" href="#top">GEER AI <span>/</span> SYMBOLIC MUSIC PROJECT</a>
       <div class="nav-links">
-        <a href="#workflow">Workflow</a>
         <a href="#metrics">Metrics</a>
         <a href="#examples">Examples</a>
         <a href="https://geerai.github.io/Demo-Page/">Generation demos</a>
@@ -30,52 +29,8 @@
       <p class="intro-copy"><strong>How can we know whether the piano accompaniment follows the given melody and chords?</strong> The framework evaluates a generated piano accompaniment against its conditioning signals and a reference performance.</p>
     </section>
 
-    <section class="section" id="workflow">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">EVALUATION ORDER</p>
-          <h2>From raw tokens to interpretable metrics</h2>
-        </div>
-        <p class="section-copy">The order matters. Musical scores are only computed after generation integrity and bar alignment are known.</p>
-      </div>
-
-      <ol class="workflow-list">
-        <li>
-          <span class="step-index">1</span>
-          <div><h3>Validate the generation</h3><p>Parse the emitted token stream and record grammar errors, stop reason, duplicate bars, missing bar IDs, and incomplete note events.</p></div>
-          <span class="step-output">validity report</span>
-        </li>
-        <li>
-          <span class="step-index">2</span>
-          <div><h3>Align comparable bars</h3><p>Keep the first complete occurrence of each generated <code>BAR_xxx</code> and pair it with the condition and reference bar carrying the same ID.</p></div>
-          <span class="step-output">paired bar set</span>
-        </li>
-        <li>
-          <span class="step-index">3</span>
-          <div><h3>Extract musical features</h3><p>For every paired bar, extract chord-at-onset, pitch class, onset position, duration, note count, and structural feature vectors.</p></div>
-          <span class="step-output">bar features</span>
-        </li>
-        <li>
-          <span class="step-index">4</span>
-          <div><h3>Compute metric families</h3><p>Measure harmonic agreement, rhythmic density and timing, duration profile, and bar-to-bar structural similarity.</p></div>
-          <span class="step-output">metric profile</span>
-        </li>
-        <li>
-          <span class="step-index">5</span>
-          <div><h3>Aggregate without hiding coverage</h3><p>Summarize per-bar results at window and dataset level while reporting how much of the requested music was actually evaluable.</p></div>
-          <span class="step-output">evaluation summary</span>
-        </li>
-      </ol>
-    </section>
-
     <section class="section alignment" id="alignment">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">INPUTS + ALIGNMENT</p>
-          <h2>What enters the evaluator</h2>
-        </div>
-        <p class="section-copy">The reference is not treated as the only acceptable accompaniment. It supplies a matched baseline for scale, density, timing, and structure.</p>
-      </div>
+      <h2 class="section-title">What enters the evaluator</h2>
 
       <div class="evaluation-map" aria-label="Mind map showing evaluation inputs, alignment, and evaluation targets">
         <svg class="map-lines" viewBox="0 0 1200 610" preserveAspectRatio="none" aria-hidden="true">
@@ -144,33 +99,15 @@
         </section>
       </div>
 
-      <div class="alignment-rules">
-        <article><h3>Invalid outputs are not discarded</h3><p>Grammar and completion failures remain part of the evaluation. Only their unparseable or unpaired portions are excluded from music metrics.</p></article>
-        <article><h3>Chord labels follow note onsets</h3><p>The active chord is looked up at each piano onset. A chord can carry across a bar boundary until the next chord event.</p></article>
-        <article><h3>Coverage travels with every score</h3><p>A good score on a small subset of bars is not interpreted the same way as the same score on a complete generation.</p></article>
-      </div>
     </section>
 
     <section class="section metrics" id="metrics">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">METRIC SYSTEM</p>
-          <h2>What each metric measures</h2>
-        </div>
-        <p class="section-copy">No single number represents accompaniment quality. Each family answers a different, limited question.</p>
-      </div>
-
-      <nav class="metric-nav" aria-label="Metric families">
-        <a href="#validity-metrics">Validity</a>
-        <a href="#harmony-metrics">Harmony</a>
-        <a href="#rhythm-metrics">Rhythm + texture</a>
-        <a href="#structure-metrics">Structure</a>
-      </nav>
+      <h2 class="section-title">What each metric measures</h2>
 
       <article class="metric-family" id="validity-metrics">
         <header>
           <span class="family-label">VALIDITY + COVERAGE</span>
-          <h3>Can the output be parsed and compared?</h3>
+          <p class="family-question">Can the output be parsed and compared?</p>
           <p>This layer describes the reliability and amount of generated material before asking whether it is musically similar to the reference.</p>
         </header>
         <div class="metric-methods">
@@ -201,7 +138,7 @@
       <article class="metric-family" id="harmony-metrics">
         <header>
           <span class="family-label">HARMONY</span>
-          <h3>Do generated notes belong to the supplied chords?</h3>
+          <p class="family-question">Do generated notes belong to the supplied chords?</p>
           <p>Chord-tone ratio evaluates harmonic fit at note onsets. Pitch class is used, so chord tones count in any octave.</p>
         </header>
         <div class="metric-methods">
@@ -233,7 +170,7 @@
       <article class="metric-family" id="rhythm-metrics">
         <header>
           <span class="family-label">RHYTHM + TEXTURE</span>
-          <h3>How often, how densely, and how long does the piano play?</h3>
+          <p class="family-question">How often, how densely, and how long does the piano play?</p>
           <p>These metrics separate note density, onset timing, exact rhythmic overlap, and duration profile.</p>
         </header>
         <div class="metric-methods four">
@@ -271,7 +208,7 @@
       <article class="metric-family" id="structure-metrics">
         <header>
           <span class="family-label">STRUCTURE</span>
-          <h3>Where do patterns repeat across the accompaniment?</h3>
+          <p class="family-question">Where do patterns repeat across the accompaniment?</p>
           <p>A self-similarity matrix compares every paired bar with every other paired bar. It measures internal organization rather than exact note matching.</p>
         </header>
 
